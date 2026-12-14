@@ -86,6 +86,35 @@
   .btn-outline:hover{border-color:var(--brass);}
   @media (max-width:640px){ .topbar .btn-outline{display:none;} }
 
+  .btn-planner{border-color:var(--brass);color:var(--brass-light);}
+  .btn-planner:hover{background:rgba(195,147,85,0.14);border-color:var(--brass-light);}
+  .hero-cta-note{flex:1 0 100%;margin:0;color:var(--brass-light);font-size:14px;line-height:1.6;}
+
+  /* ---------- Coverage planner promo ---------- */
+  .planner-band{padding:64px 0;}
+  .planner-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-top:3px solid var(--brass);
+    padding:34px 32px;
+    display:flex;align-items:center;justify-content:space-between;gap:28px;flex-wrap:wrap;
+    box-shadow:0 12px 34px rgba(12,26,41,0.07);
+  }
+  .planner-card h2{
+    margin:0 0 10px;
+    font-size:clamp(22px,3vw,30px);
+    line-height:1.35;
+  }
+  .planner-card p{
+    margin:0;color:var(--ink-soft);max-width:56ch;font-size:15.5px;
+  }
+  .planner-card .btn{white-space:nowrap;flex:none;}
+  @media (max-width:700px){
+    .planner-band{padding:48px 0;}
+    .planner-card{padding:26px 20px;}
+    .planner-card .btn{width:100%;justify-content:center;}
+  }
+
   /* ---------- Hero ---------- */
   .hero{
     position:relative;
@@ -452,6 +481,7 @@
       <span>PRO-TECH بروتك</span>
     </div>
     <div class="call">
+      <a class="btn btn-outline btn-planner" href="planner.html">مصمّم التغطية</a>
       <a class="btn btn-outline" href="tel:01005302895">01005302895</a>
       <a class="btn btn-brass" href="https://wa.me/201279966908" target="_blank" rel="noopener">تواصل واتساب</a>
     </div>
@@ -473,7 +503,9 @@
         <p class="hero-sub">توريد وتركيب وصيانة أنظمة المراقبة والحماية والحلول التقنية للمنازل والمحلات والشركات في مطروح، بمتابعة هندسية دقيقة من أول معاينة الموقع لحد ما تشتغل الكاميرا.</p>
         <div class="hero-ctas">
           <a class="btn btn-brass" href="https://wa.me/201279966908" target="_blank" rel="noopener">اطلب معاينة مجانية</a>
+          <a class="btn btn-outline btn-planner" href="planner.html">صمّم تغطية كاميراتك</a>
           <a class="btn btn-outline" href="#services">شوف خدماتنا</a>
+          <p class="hero-cta-note">شوف النقط العمياء في مكانك على المسقط قبل ما تشتري — التقدير مجاني ومبدئي.</p>
         </div>
       </div>
     </div>
@@ -567,6 +599,18 @@
       <div class="cell"><span class="num">+2000</span><span class="lbl">كاميرا مراقبة</span></div>
       <div class="cell"><span class="num">+150</span><span class="lbl">عملية صيانة للعملاء</span></div>
       <div class="cell"><span class="num">+1500</span><span class="lbl">معاينة ميدانية</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="planner-band">
+  <div class="wrap">
+    <div class="planner-card">
+      <div>
+        <h2>صمّم تغطية كاميراتك قبل ما تشتري</h2>
+        <p>حدّد مقاس المكان، ضيف الكاميرات، وغيّر العدسة — وشوف نسبة التغطية والنقط العمياء على المسقط بنفسك. التقدير مبدئي ومجاني، وبعده فريقنا يراجع معاك المعاينة الميدانية.</p>
+      </div>
+      <a class="btn btn-brass" href="planner.html">افتح مصمّم التغطية</a>
     </div>
   </div>
 </section>
