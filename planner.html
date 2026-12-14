@@ -48,6 +48,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .pgroup h3{font-size:.72rem;font-weight:800;color:var(--muted);margin:0 0 4px;letter-spacing:.2px}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;margin:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .chips.scroll button{flex:none;white-space:nowrap}
+.chips.scroll,.shape-chips{scrollbar-width:none;-ms-overflow-style:none}
+.chips.scroll::-webkit-scrollbar,.shape-chips::-webkit-scrollbar{display:none;height:0}
 .shape-row{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-width:0}
 .shape-label{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}
 .shape-chips{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
@@ -171,7 +173,7 @@ function layout(){const r=cv.parentElement.clientWidth-20,dpr=window.devicePixel
 function inCone(c,x,y){const L=LENS[c.lens];const dx=x-c.x,dy=y-c.y,d=Math.hypot(dx,dy);if(d>L.range)return false;if(d<.01)return true;
  let a=Math.atan2(dy,dx)-c.dir;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a)<=L.fov*Math.PI/360}
 function draw(){layout();const W=cv.clientWidth,Hh=cv.clientHeight;ctx.clearRect(0,0,W,Hh);
- const g=geom(),step=Math.max(.25,Math.sqrt(room.w*room.l/60000));
+ const g=geom(),step=Math.max(2.4/S,Math.sqrt(room.w*room.l/90000));
  const cols=Math.max(1,Math.round(room.w/step)),rows=Math.max(1,Math.round(room.l/step));
  const cover=css('--cover'),blind=css('--blind');let cov=0,tot=0;
  const off=document.createElement('canvas');off.width=cols;off.height=rows;const oc=off.getContext('2d');
