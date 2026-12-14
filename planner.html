@@ -43,6 +43,16 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px;font-w
 input[type=number],input[type=text],select{width:100%;font:inherit;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 input[type=range]{width:100%;accent-color:var(--accent)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.preset-groups{display:flex;flex-direction:column;gap:9px;margin-bottom:12px}
+.pgroup{min-width:0}
+.pgroup h3{font-size:.72rem;font-weight:800;color:var(--muted);margin:0 0 4px;letter-spacing:.2px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;margin:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.chips.scroll button{flex:none;white-space:nowrap}
+.shape-row{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-width:0}
+.shape-label{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.shape-chips{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.shape-chips button{flex:none;white-space:nowrap}
+.shape-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 button{font:inherit;font-weight:700;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:7px 12px}
 button:hover{border-color:var(--accent)}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -94,10 +104,11 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 <p class="hint">اضغط على المسقط لإضافة كاميرا. اسحب الكاميرا لتحريكها، واسحب النقطة البيضاء لتدوير اتجاهها.</p>
 </section>
 <section class="card">
-<div class="chips" id="presets"></div>
+<div class="preset-groups" id="presets"></div>
+<div class="shape-row"><span class="shape-label">الشكل</span><div class="chips shape-chips" id="shapes"></div></div>
 <div class="row">
-<div class="field"><label for="w">العرض (متر)</label><input id="w" type="number" min="3" max="40" step="0.5" value="6"></div>
-<div class="field"><label for="l">الطول (متر)</label><input id="l" type="number" min="3" max="40" step="0.5" value="10"></div>
+<div class="field"><label for="w">العرض (متر)</label><input id="w" type="number" min="2" max="200" step="0.5" value="6"></div>
+<div class="field"><label for="l">الطول (متر)</label><input id="l" type="number" min="2" max="200" step="0.5" value="10"></div>
 </div>
 <div class="stat"><span class="pct num" id="pct">0%</span><span>تغطية المكان</span></div>
 <div class="bar"><i id="barfill"></i></div>
@@ -125,37 +136,81 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 </div>
 <script>
 const LENS={2.8:{fov:100,range:10},4:{fov:80,range:16},6:{fov:52,range:24}};
-const PRESETS=[{n:'محل 6×10',w:6,l:10},{n:'صيدلية 5×8',w:5,l:8},{n:'فيلا / حوش 12×15',w:12,l:15},{n:'مخزن 10×20',w:10,l:20}];
+const PRESET_GROUPS=[
+ {g:'محلات وواجهات',items:[['كشك',2,3],['محل صغير',5,8],['محل',6,10],['صيدلية',5,8],['جراج',10,20],['واجهة فندق',30,12]]},
+ {g:'كافيهات وعيادات',items:[['كافيه',10,14],['عيادة',6,9]]},
+ {g:'أسواق ومنشآت',items:[['سوبر ماركت',12,20],['معرض سيارات',20,30],['مستشفى (دور)',40,30]]},
+ {g:'صناعي ومخازن',items:[['هنجر',20,40],['مصنع',30,60]]},
+ {g:'فلل ومزارع',items:[['شاليه',8,12],['فيلا',20,25],['قصر',25,30],['مزرعة',60,80]]}
+];
+const SHAPES=[{k:'rect',n:'مستطيل'},{k:'L',n:'L'},{k:'two',n:'غرفتين متصلتين'},{k:'ring',n:'محيط'},{k:'street',n:'واجهة على شارع'}];
+let shape='rect',presetName='';
+const shapeName=k=>{const f=SHAPES.filter(x=>x.k===k)[0];return f?f.n:'مستطيل'};
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let room={w:6,l:10},cams=[],sel=-1,drag=null,S=1,ox=0,oy=0,H=0;
 const $=id=>document.getElementById(id);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rectPoly(x,y,w,h){return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]]}
+function geom(){const w=room.w,l=room.l;
+ if(shape==='L'){const ax=Math.max(1.5,w*.55),ay=Math.max(1.5,l*.55);
+  return {parts:[[[0,0],[w,0],[w,ay],[ax,ay],[ax,l],[0,l]]],holes:[],walls:[],street:null}}
+ if(shape==='two'){const gap=Math.min(1.2,l*.3)/2;
+  return {parts:[rectPoly(0,0,w,l)],holes:[],walls:[[[w/2,0],[w/2,Math.max(.4,l/2-gap)]],[[w/2,Math.min(l-.4,l/2+gap)],[w/2,l]]],street:null}}
+ if(shape==='ring'){const ix=Math.min(w*.32,Math.max(1.5,w*.18)),iy=Math.min(l*.32,Math.max(1.5,l*.18));
+  return {parts:[rectPoly(0,0,w,l)],holes:[rectPoly(ix,iy,Math.max(1,w-2*ix),Math.max(1,l-2*iy))],walls:[],street:null}}
+ if(shape==='street'){const sy=l*.72;return {parts:[rectPoly(0,0,w,sy)],holes:[],walls:[],street:{y:sy,h:l-sy}}}
+ return {parts:[rectPoly(0,0,w,l)],holes:[],walls:[],street:null}}
+function inPoly(poly,x,y){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+ if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
+function insideGeom(g,x,y){if(!g.parts.some(poly=>inPoly(poly,x,y)))return false;return !g.holes.some(poly=>inPoly(poly,x,y))}
+function insideShape(x,y){return insideGeom(geom(),x,y)}
+function shapePath(polys){const p=new Path2D();polys.forEach(poly=>{poly.forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath()});return p}
 function layout(){const r=cv.parentElement.clientWidth-20,dpr=window.devicePixelRatio||1;const maxH=Math.min(560,Math.max(300,innerHeight*.62));
  const pad=22;S=Math.min((r-pad*2)/room.w,(maxH-pad*2)/room.l);const cw=Math.round(room.w*S+pad*2),ch=Math.round(room.l*S+pad*2);
  cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.margin='0 auto';cv.width=cw*dpr;cv.height=ch*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ox=pad;oy=pad;H=ch}
 function inCone(c,x,y){const L=LENS[c.lens];const dx=x-c.x,dy=y-c.y,d=Math.hypot(dx,dy);if(d>L.range)return false;if(d<.01)return true;
  let a=Math.atan2(dy,dx)-c.dir;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a)<=L.fov*Math.PI/360}
 function draw(){layout();const W=cv.clientWidth,Hh=cv.clientHeight;ctx.clearRect(0,0,W,Hh);
- const step=.25,cols=Math.round(room.w/step),rows=Math.round(room.l/step);let cov=0;const cover=css('--cover'),blind=css('--blind');
+ const g=geom(),step=Math.max(.25,Math.sqrt(room.w*room.l/60000));
+ const cols=Math.max(1,Math.round(room.w/step)),rows=Math.max(1,Math.round(room.l/step));
+ const cover=css('--cover'),blind=css('--blind');let cov=0,tot=0;
  const off=document.createElement('canvas');off.width=cols;off.height=rows;const oc=off.getContext('2d');
- for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const x=(i+.5)*step,y=(j+.5)*step;const ok=cams.some(c=>inCone(c,x,y));if(ok)cov++;oc.fillStyle=ok?cover:blind;oc.fillRect(i,j,1,1)}
+ for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const x=(i+.5)*step,y=(j+.5)*step;
+  if(!insideGeom(g,x,y))continue;tot++;
+  const ok=cams.some(c=>inCone(c,x,y));if(ok)cov++;
+  oc.fillStyle=ok?cover:blind;oc.fillRect(i,j,1,1)}
  ctx.imageSmoothingEnabled=false;ctx.drawImage(off,ox,oy,room.w*S,room.l*S);
- ctx.strokeStyle=css('--wall');ctx.lineWidth=4;ctx.strokeRect(ox,oy,room.w*S,room.l*S);
- ctx.fillStyle=css('--muted');ctx.font='700 12px Cairo,sans-serif';ctx.textAlign='center';ctx.fillText(room.w+' م',ox+room.w*S/2,oy-7);
+ ctx.save();ctx.translate(ox,oy);ctx.scale(S,S);
+ if(g.street){const st=g.street;ctx.fillStyle='rgba(92,124,147,.18)';ctx.fillRect(0,st.y,room.w,st.h);
+  ctx.strokeStyle=css('--muted');ctx.lineWidth=1.5/S;ctx.setLineDash([8/S,6/S]);ctx.beginPath();ctx.moveTo(0,st.y+st.h/2);ctx.lineTo(room.w,st.y+st.h/2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=css('--muted');ctx.font=`700 ${Math.min(14,Math.max(10,st.h*S*.5))/S}px Cairo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('الشارع',room.w/2,st.y+st.h/2);ctx.textBaseline='alphabetic'}
+ ctx.strokeStyle=css('--wall');ctx.lineWidth=4/S;ctx.lineJoin='round';
+ ctx.stroke(shapePath(g.parts));
+ g.holes.forEach(h=>ctx.stroke(shapePath([h])));
+ ctx.lineWidth=3/S;g.walls.forEach(seg=>{ctx.beginPath();ctx.moveTo(seg[0][0],seg[0][1]);ctx.lineTo(seg[1][0],seg[1][1]);ctx.stroke()});
+ ctx.restore();
+ ctx.fillStyle=css('--muted');ctx.font='700 12px Cairo,sans-serif';ctx.textAlign='center';
+ ctx.fillText(room.w+' م',ox+room.w*S/2,oy-7);
  ctx.save();ctx.translate(ox-8,oy+room.l*S/2);ctx.rotate(-Math.PI/2);ctx.fillText(room.l+' م',0,0);ctx.restore();
- cams.forEach((c,i)=>{const px=ox+c.x*S,py=oy+c.y*S,L=LENS[c.lens];
-  ctx.save();ctx.beginPath();ctx.rect(ox,oy,room.w*S,room.l*S);ctx.clip();ctx.strokeStyle=css('--accent');ctx.globalAlpha=.55;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.arc(px,py,L.range*S,c.dir-L.fov*Math.PI/360,c.dir+L.fov*Math.PI/360);ctx.closePath();ctx.stroke();ctx.restore();ctx.globalAlpha=1;
-  const hx=px+Math.cos(c.dir)*30,hy=py+Math.sin(c.dir)*30;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(hx,hy);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.strokeStyle=css('--navy');ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,hy,6,0,7);ctx.fill();ctx.stroke();
-  ctx.fillStyle=i===sel?'#c39355':'#0c1a29';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,13,0,7);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='900 13px Cairo,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,px,py+1);ctx.textBaseline='alphabetic'});
- const pct=Math.round(cov/(cols*rows)*100);$('pct').textContent=pct+'%';$('barfill').style.width=pct+'%';
+ ctx.save();ctx.translate(ox,oy);ctx.scale(S,S);
+ const clip=shapePath(g.parts.concat(g.holes));
+ ctx.save();ctx.clip(clip,'evenodd');ctx.strokeStyle=css('--accent');ctx.globalAlpha=.55;ctx.lineWidth=1/S;
+ cams.forEach(c=>{const L=LENS[c.lens];ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.arc(c.x,c.y,L.range,c.dir-L.fov*Math.PI/360,c.dir+L.fov*Math.PI/360);ctx.closePath();ctx.stroke()});
+ ctx.restore();ctx.globalAlpha=1;
+ cams.forEach((c,i)=>{const hx=c.x+Math.cos(c.dir)*30/S,hy=c.y+Math.sin(c.dir)*30/S;
+  ctx.strokeStyle='#fff';ctx.lineWidth=2/S;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(hx,hy);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.strokeStyle=css('--navy');ctx.lineWidth=2/S;ctx.beginPath();ctx.arc(hx,hy,6/S,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=i===sel?'#c39355':'#0c1a29';ctx.strokeStyle='#fff';ctx.lineWidth=2.5/S;ctx.beginPath();ctx.arc(c.x,c.y,13/S,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font=`900 ${13/S}px Cairo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,c.x,c.y+1/S);ctx.textBaseline='alphabetic'});
+ ctx.restore();
+ const pct=tot?Math.round(cov/tot*100):0;$('pct').textContent=pct+'%';$('barfill').style.width=pct+'%';
  $('tip').textContent=!cams.length?'اضغط على المسقط وضيف أول كاميرا.':pct>=95?'تغطية ممتازة للمساحة دي.':pct>=80?'تغطية كويسة. شوف النقط الحمرا ولو مهمة حرّك كاميرا أو غيّر العدسة.':'فيه نقط عمياء كتير. جرّب تضيف كاميرا أو تغيّر العدسة أو الاتجاه.';
  panel();summary(pct)}
 function panel(){const p=$('camPanel');if(sel<0||!cams[sel]){p.innerHTML='';return}const c=cams[sel];
  p.innerHTML=`<div class="cam"><h3>كاميرا ${sel+1}</h3><div class="row"><div class="field"><label for="lens">العدسة</label><select id="lens">${Object.keys(LENS).map(k=>`<option value="${k}" ${+k===c.lens?'selected':''}>${k} مم · زاوية ${LENS[k].fov}° · حوالي ${LENS[k].range} م</option>`).join('')}</select></div></div><label for="rot">الاتجاه</label><input id="rot" type="range" min="0" max="359" value="${Math.round((c.dir*180/Math.PI+360)%360)}"><div class="row" style="margin-top:8px"><button id="del" class="danger">حذف الكاميرا</button></div></div>`;
  $('lens').onchange=e=>{c.lens=+e.target.value;draw()};$('rot').oninput=e=>{c.dir=e.target.value*Math.PI/180;draw()};$('del').onclick=()=>{cams.splice(sel,1);sel=-1;draw()}}
-function summary(pct){const t=`مصمم تغطية بروتك
+function summary(pct){const t=`مصمم تغطية بروتك${presetName?'\nنوع المكان: '+presetName:''}
+شكل المسقط: ${shapeName(shape)}
 المكان: ${room.w}×${room.l} متر
 عدد الكاميرات: ${cams.length}
 ${cams.map((c,i)=>`كاميرا ${i+1}: عدسة ${c.lens} مم`).join('\n')}
@@ -166,14 +221,26 @@ cv.addEventListener('pointerdown',e=>{const p=pt(e);
  for(let i=cams.length-1;i>=0;i--){const c=cams[i],hx=c.x+Math.cos(c.dir)*30/S,hy=c.y+Math.sin(c.dir)*30/S;
   if(Math.hypot(p.x-hx,p.y-hy)*S<14){sel=i;drag={i,m:'rot'};cv.setPointerCapture(e.pointerId);draw();return}
   if(Math.hypot(p.x-c.x,p.y-c.y)*S<18){sel=i;drag={i,m:'move'};cv.setPointerCapture(e.pointerId);draw();return}}
- if(p.x>=0&&p.y>=0&&p.x<=room.w&&p.y<=room.l){addCam(p.x,p.y);draw()}});
+ if(insideShape(p.x,p.y)){addCam(p.x,p.y);draw()}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),c=cams[drag.i];
- if(drag.m==='move'){c.x=Math.min(room.w,Math.max(0,p.x));c.y=Math.min(room.l,Math.max(0,p.y))}else c.dir=Math.atan2(p.y-c.y,p.x-c.x);draw()});
+ if(drag.m==='move'){const nx=Math.min(room.w,Math.max(0,p.x)),ny=Math.min(room.l,Math.max(0,p.y));if(insideShape(nx,ny)){c.x=nx;c.y=ny}}else c.dir=Math.atan2(p.y-c.y,p.x-c.x);draw()});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drag=null}));
-function setRoom(w,l){room.w=Math.min(40,Math.max(3,+w||6));room.l=Math.min(40,Math.max(3,+l||10));$('w').value=room.w;$('l').value=room.l;cams.forEach(c=>{c.x=Math.min(c.x,room.w);c.y=Math.min(c.y,room.l)});draw()}
+function setRoom(w,l){room.w=Math.min(200,Math.max(2,+w||6));room.l=Math.min(200,Math.max(2,+l||10));$('w').value=room.w;$('l').value=room.l;
+ cams.forEach(c=>{c.x=Math.min(c.x,room.w);c.y=Math.min(c.y,room.l)});clampCams();draw()}
+function nearestInside(x,y){let best=null,bd=1e9;const st=Math.max(.5,Math.min(room.w,room.l)/24);
+ for(let sx=0;sx<=room.w;sx+=st)for(let sy=0;sy<=room.l;sy+=st){if(!insideShape(sx,sy))continue;const d=(sx-x)*(sx-x)+(sy-y)*(sy-y);if(d<bd){bd=d;best={x:sx,y:sy}}}
+ if(best)return best;
+ for(let sx=0;sx<=room.w;sx+=.5)for(let sy=0;sy<=room.l;sy+=.5){if(insideShape(sx,sy))return{x:sx,y:sy}}
+ return {x:room.w/2,y:room.l/2}}
+function clampCams(){cams.forEach(c=>{if(!insideShape(c.x,c.y)){const q=nearestInside(c.x,c.y);c.x=q.x;c.y=q.y}})}
+function setShape(k){shape=k;[].slice.call($('shapes').children).forEach(b=>b.classList.toggle('on',b.dataset.k===k));clampCams();sel=cams.length?Math.min(sel<0?0:sel,cams.length-1):-1;draw()}
 $('w').onchange=$('l').onchange=()=>setRoom($('w').value,$('l').value);
-$('presets').innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join('');
-$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[b.dataset.i];cams=[];sel=-1;setRoom(p.w,p.l);addCam(.6,.6);draw()};
+$('presets').innerHTML=PRESET_GROUPS.map((grp,gi)=>`<div class="pgroup"><h3>${grp.g}</h3><div class="chips scroll">${grp.items.map((it,i)=>`<button data-g="${gi}" data-i="${i}">${it[0]} ${it[1]}×${it[2]}</button>`).join('')}</div></div>`).join('');
+$('shapes').innerHTML=SHAPES.map(sp=>`<button data-k="${sp.k}">${sp.n}</button>`).join('');
+$('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;setShape(b.dataset.k)};
+setShape('rect');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=PRESET_GROUPS[+b.dataset.g].items[+b.dataset.i];
+ cams=[];sel=-1;presetName=it[0]+' '+it[1]+'×'+it[2];setRoom(it[1],it[2]);addCam(room.w/2,.6);draw()};
 $('add').onclick=()=>{addCam(room.w/2,.6);draw()};
 $('clear').onclick=()=>{cams=[];sel=-1;draw()};
 addCam(.5,.5);addCam(room.w-.5,room.l-.5);cams[0].dir=Math.PI/4;cams[1].dir=Math.PI*1.25;sel=0;
@@ -192,7 +259,7 @@ function renderPlans(){
   $('plansEmpty').hidden=all.length>0;
   box.innerHTML=all.map(p=>{
     const pct=(p.pct==null?'—':p.pct+'%');
-    return '<div class="plan-item"><div class="plan-meta"><b>'+esc(p.name)+'</b><span>'+arDate(p.date)+' · '+esc(p.room.w)+'×'+esc(p.room.l)+' م · '+p.cams.length+' كاميرا · تغطية '+esc(pct)+'</span></div>'
+    return '<div class="plan-item"><div class="plan-meta"><b>'+esc(p.name)+'</b><span>'+arDate(p.date)+' · '+esc(shapeName(p.shape))+' · '+esc(p.room.w)+'×'+esc(p.room.l)+' م · '+p.cams.length+' كاميرا · تغطية '+esc(pct)+'</span></div>'
       +'<div class="plan-actions"><button type="button" data-open="'+esc(p.id)+'">افتح</button><button type="button" class="danger'+(pendingDel===p.id?' confirm':'')+'" data-del="'+esc(p.id)+'">'+(pendingDel===p.id?'تأكيد الحذف':'احذف')+'</button></div></div>';
   }).join('');
 }
@@ -202,7 +269,7 @@ function saveCurrent(){
   const name=(nameInput.value||'').trim().slice(0,60)||('تصميم '+(all.length+1));
   const pct=parseInt(($('pct').textContent||'').replace(/[^0-9]/g,''),10);
   const item={id:'p'+Date.now()+Math.floor(Math.random()*1000),name:name,date:new Date().toISOString(),
-    room:{w:room.w,l:room.l},
+    room:{w:room.w,l:room.l},shape:shape,preset:presetName,
     cams:cams.map(c=>({x:+(+c.x).toFixed(2),y:+(+c.y).toFixed(2),lens:c.lens,dir:+(+c.dir).toFixed(4)})),
     pct:isNaN(pct)?null:pct};
   all.unshift(item);
@@ -220,9 +287,12 @@ function box_flash(){
 function openPlan(id){
   const p=loadPlans().filter(x=>x.id===id)[0];
   if(!p)return;
-  room.w=Math.min(40,Math.max(3,+p.room.w||6));
-  room.l=Math.min(40,Math.max(3,+p.room.l||10));
+  room.w=Math.min(200,Math.max(2,+p.room.w||6));
+  room.l=Math.min(200,Math.max(2,+p.room.l||10));
   $('w').value=room.w;$('l').value=room.l;
+  presetName=p.preset||'';
+  shape=SHAPES.some(x=>x.k===p.shape)?p.shape:'rect';
+  [].slice.call($('shapes').children).forEach(b=>b.classList.toggle('on',b.dataset.k===shape));
   cams=(p.cams||[]).map(c=>({x:Math.min(room.w,Math.max(0,+c.x||0)),y:Math.min(room.l,Math.max(0,+c.y||0)),lens:LENS[c.lens]?+c.lens:4,dir:+c.dir||0}));
   sel=cams.length?0:-1;
   draw();
