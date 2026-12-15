@@ -139,11 +139,11 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 <script>
 const LENS={2.8:{fov:100,range:10},4:{fov:80,range:16},6:{fov:52,range:24}};
 const PRESET_GROUPS=[
- {g:'محلات وواجهات',items:[['كشك',2,3],['محل صغير',5,8],['محل',6,10],['صيدلية',5,8],['جراج',10,20],['واجهة فندق',30,12]]},
- {g:'كافيهات وعيادات',items:[['كافيه',10,14],['عيادة',6,9]]},
- {g:'أسواق ومنشآت',items:[['سوبر ماركت',12,20],['معرض سيارات',20,30],['مستشفى (دور)',40,30]]},
- {g:'صناعي ومخازن',items:[['هنجر',20,40],['مصنع',30,60]]},
- {g:'فلل ومزارع',items:[['شاليه',8,12],['فيلا',20,25],['قصر',25,30],['مزرعة',60,80]]}
+ {g:'محلات وواجهات',items:[['كشك',2,3,'rect'],['محل صغير',5,8,'rect'],['محل',6,10,'rect'],['صيدلية',5,8,'rect'],['جراج',10,20,'rect'],['واجهة فندق',30,12,'street']]},
+ {g:'كافيهات وعيادات',items:[['كافيه',10,14,'rect'],['عيادة',6,9,'rect']]},
+ {g:'أسواق ومنشآت',items:[['سوبر ماركت',12,20,'rect'],['معرض سيارات',20,30,'rect'],['مستشفى (دور)',40,30,'two']]},
+ {g:'صناعي ومخازن',items:[['هنجر',20,40,'rect'],['مصنع',30,60,'rect']]},
+ {g:'فلل ومزارع',items:[['شاليه',8,12,'ring'],['فيلا',20,25,'ring'],['قصر',25,30,'ring'],['مزرعة',60,80,'ring']]}
 ];
 const SHAPES=[{k:'rect',n:'مستطيل'},{k:'L',n:'L'},{k:'two',n:'غرفتين متصلتين'},{k:'ring',n:'محيط'},{k:'street',n:'واجهة على شارع'}];
 let shape='rect',presetName='';
@@ -242,7 +242,7 @@ $('shapes').innerHTML=SHAPES.map(sp=>`<button data-k="${sp.k}">${sp.n}</button>`
 $('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;setShape(b.dataset.k)};
 setShape('rect');
 $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=PRESET_GROUPS[+b.dataset.g].items[+b.dataset.i];
- cams=[];sel=-1;presetName=it[0]+' '+it[1]+'×'+it[2];setRoom(it[1],it[2]);addCam(room.w/2,.6);draw()};
+ cams=[];sel=-1;presetName=it[0]+' '+it[1]+'×'+it[2];setShape(it[3]||'rect');setRoom(it[1],it[2]);addCam(room.w/2,.6);draw()};
 $('add').onclick=()=>{addCam(room.w/2,.6);draw()};
 $('clear').onclick=()=>{cams=[];sel=-1;draw()};
 addCam(.5,.5);addCam(room.w-.5,room.l-.5);cams[0].dir=Math.PI/4;cams[1].dir=Math.PI*1.25;sel=0;
