@@ -1,6 +1,6 @@
 /* PRO TECH coverage planner - service worker.
    Bump VERSION on every release so the old cache is thrown away. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'protech-planner-' + VERSION;
 const SHELL = [
   './planner.html',

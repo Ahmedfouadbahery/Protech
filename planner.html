@@ -66,6 +66,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:6px 0 12px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
+.cam-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-2px 0 10px}
+.cam-strip[hidden]{display:none}
+.cam-strip .strip-label{font-size:.82rem;color:var(--muted);font-weight:700;margin-inline-end:2px}
+.camchip{display:inline-flex;align-items:center;gap:7px;padding:5px 9px;font-size:.88rem;font-weight:700}
+.camchip.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.camchip em{font-style:normal;color:var(--bad);font-weight:900;font-size:1.05rem;line-height:1;padding:0 1px}
+.camchip em:hover{color:#fff;background:var(--bad);border-radius:4px}
+.flipbtn{white-space:nowrap}
 .cam{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .cam h3{margin:0 0 8px;font-size:1rem}
 .note{font-size:.82rem;color:var(--muted);margin-top:10px}
@@ -116,7 +124,8 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 <div class="bar"><i id="barfill"></i></div>
 <div class="legend"><span style="--c:var(--cover)">مغطّى</span><span style="--c:var(--blind)">نقطة عمياء</span></div>
 <div id="tip" class="note" style="margin:0 0 6px"></div>
-<div class="row"><button class="primary" id="add">+ كاميرا</button><button id="clear" class="danger">مسح الكل</button></div>
+<div class="row"><button class="primary" id="add">+ كاميرا</button><button id="clear" class="danger">مسح الكل</button><button id="flip" class="flipbtn" title="اقلب المسقط ٩٠ درجة">اقلب المسقط</button></div>
+<div class="cam-strip" id="camStrip" hidden></div>
 <div id="camPanel"></div>
 <div class="sum" id="sum"></div>
 <a class="cta" id="wa" href="https://wa.me/201279966908" target="_blank" rel="noopener">ابعت الملخص لبروتك على واتساب</a>
@@ -139,11 +148,13 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 <script>
 const LENS={2.8:{fov:100,range:10},4:{fov:80,range:16},6:{fov:52,range:24}};
 const PRESET_GROUPS=[
- {g:'محلات وواجهات',items:[['كشك',2,3,'rect'],['محل صغير',5,8,'rect'],['محل',6,10,'rect'],['صيدلية',5,8,'rect'],['جراج',10,20,'rect'],['واجهة فندق',30,12,'street']]},
- {g:'كافيهات وعيادات',items:[['كافيه',10,14,'rect'],['عيادة',6,9,'rect']]},
- {g:'أسواق ومنشآت',items:[['سوبر ماركت',12,20,'rect'],['معرض سيارات',20,30,'rect'],['مستشفى (دور)',40,30,'two']]},
- {g:'صناعي ومخازن',items:[['هنجر',20,40,'rect'],['مصنع',30,60,'rect']]},
- {g:'فلل ومزارع',items:[['شاليه',8,12,'ring'],['فيلا',20,25,'ring'],['قصر',25,30,'ring'],['مزرعة',60,80,'ring']]}
+ {g:'محلات وواجهات',items:[['كشك',2,3,'rect'],['بقالة',5,7,'rect'],['محل صغير',5,8,'rect'],['صيدلية',5,8,'rect'],['محل',6,10,'rect'],['مخبز',6,9,'rect'],['بوتيك',6,8,'rect'],['مكتبة',7,10,'rect'],['ورشة',8,12,'rect'],['جراج',10,20,'rect'],['معرض',15,20,'street'],['واجهة فندق',30,12,'street']]},
+ {g:'كافيهات ومطاعم',items:[['كافيه صغير',6,10,'rect'],['كافيه',10,14,'rect'],['مطعم',12,18,'rect']]},
+ {g:'عيادات ومراكز',items:[['معمل تحاليل',5,8,'rect'],['عيادة',6,9,'rect'],['مركز أسنان',7,10,'rect'],['مركز طبي',12,20,'two']]},
+ {g:'أسواق ومنشآت',items:[['سوبر ماركت صغير',8,14,'rect'],['سوبر ماركت',12,20,'rect'],['معرض سيارات',20,30,'rect'],['حضانة',8,12,'rect'],['مدرسة',30,40,'two'],['مستشفى (دور)',40,30,'two'],['مول صغير',30,40,'two']]},
+ {g:'صناعي ومخازن',items:[['ورشة حدادة',10,15,'rect'],['مخزن',15,25,'rect'],['هنجر',20,40,'rect'],['محطة بنزين',20,25,'ring'],['مصنع',30,60,'rect']]},
+ {g:'فلل ومزارع',items:[['شاليه',8,12,'ring'],['بيت ريفي',12,16,'ring'],['دوبلكس',15,18,'ring'],['استراحة',15,20,'ring'],['فيلا',20,25,'ring'],['قصر',25,30,'ring'],['مزرعة',60,80,'ring']]},
+ {g:'رياضة وترفيه',items:[['سنتر تعليمي',8,12,'rect'],['جيم',10,15,'rect'],['ملعب صغير',20,30,'rect']]}
 ];
 const SHAPES=[{k:'rect',n:'مستطيل'},{k:'L',n:'L'},{k:'two',n:'غرفتين متصلتين'},{k:'ring',n:'محيط'},{k:'street',n:'واجهة على شارع'}];
 let shape='rect',presetName='';
@@ -207,7 +218,16 @@ function draw(){layout();const W=cv.clientWidth,Hh=cv.clientHeight;ctx.clearRect
  ctx.restore();
  const pct=tot?Math.round(cov/tot*100):0;$('pct').textContent=pct+'%';$('barfill').style.width=pct+'%';
  $('tip').textContent=!cams.length?'اضغط على المسقط وضيف أول كاميرا.':pct>=95?'تغطية ممتازة للمساحة دي.':pct>=80?'تغطية كويسة. شوف النقط الحمرا ولو مهمة حرّك كاميرا أو غيّر العدسة.':'فيه نقط عمياء كتير. جرّب تضيف كاميرا أو تغيّر العدسة أو الاتجاه.';
- panel();summary(pct)}
+ renderStrip();panel();summary(pct)}
+function renderStrip(){const s=$('camStrip');if(!cams.length){s.hidden=true;s.innerHTML='';return}
+ s.hidden=false;
+ s.innerHTML='<span class="strip-label">مسح كاميرا</span>'+cams.map((c,i)=>`<button class="camchip${i===sel?' on':''}" data-i="${i}" aria-label="اختار كاميرا ${i+1}">كاميرا ${i+1}<em data-x="${i}" title="امسح كاميرا ${i+1}" aria-label="امسح كاميرا ${i+1}">✕</em></button>`).join('')}
+$('camStrip').onclick=e=>{const x=e.target.closest('em[data-x]');if(x){const i=+x.dataset.x;cams.splice(i,1);sel=cams.length?Math.min(i,cams.length-1):-1;draw();return}
+ const b=e.target.closest('.camchip');if(b){sel=+b.dataset.i;draw()}};
+function flipPlan(){const w=room.w;room.w=room.l;room.l=w;
+ cams.forEach(c=>{const nx=room.w-c.y,ny=c.x;c.x=nx;c.y=ny;c.dir=(c.dir+Math.PI/2)%(Math.PI*2)});
+ clampCams();$('w').value=room.w;$('l').value=room.l;draw()}
+$('flip').onclick=flipPlan;
 function panel(){const p=$('camPanel');if(sel<0||!cams[sel]){p.innerHTML='';return}const c=cams[sel];
  p.innerHTML=`<div class="cam"><h3>كاميرا ${sel+1}</h3><div class="row"><div class="field"><label for="lens">العدسة</label><select id="lens">${Object.keys(LENS).map(k=>`<option value="${k}" ${+k===c.lens?'selected':''}>${k} مم · زاوية ${LENS[k].fov}° · حوالي ${LENS[k].range} م</option>`).join('')}</select></div></div><label for="rot">الاتجاه</label><input id="rot" type="range" min="0" max="359" value="${Math.round((c.dir*180/Math.PI+360)%360)}"><div class="row" style="margin-top:8px"><button id="del" class="danger">حذف الكاميرا</button></div></div>`;
  $('lens').onchange=e=>{c.lens=+e.target.value;draw()};$('rot').oninput=e=>{c.dir=e.target.value*Math.PI/180;draw()};$('del').onclick=()=>{cams.splice(sel,1);sel=-1;draw()}}
