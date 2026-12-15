@@ -100,6 +100,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .plan-save button{font:inherit;font-weight:800;padding:10px 16px;border-radius:10px;border:0;background:var(--accent);color:#0c1a29;cursor:pointer;white-space:nowrap}
 .plan-save button:hover{filter:brightness(1.08)}
 footer{margin-top:22px;color:var(--muted);font-size:.85rem}
+/* new app banner + design export/import */
+.appbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:14px;padding:13px 15px;margin:0 0 16px;border:1px solid rgba(195,147,85,.45)}
+.appbar .txt{flex:1 1 240px;min-width:0}
+.appbar b{font-weight:900;font-size:.98rem}
+.appbar p{margin:2px 0 0;color:#cfe0ee;font-size:.82rem;line-height:1.55}
+.appbar .go{background:var(--accent);color:#0c1a29;border:0;border-radius:10px;padding:9px 15px;font-weight:800;text-decoration:none;white-space:nowrap;font-size:.9rem}
+.appbar .go:hover{filter:brightness(1.08)}
+.plans-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.plans-tools button{font-weight:700;padding:8px 12px;border-radius:9px}
+.plans-tools .hintline{flex:1 1 100%;font-size:.78rem;color:var(--muted);margin:2px 0 0;line-height:1.5}
+#importStatus{font-size:.82rem;margin:6px 0 0;font-weight:700}
+
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
@@ -108,6 +120,10 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 <header><div class="brand"><img class="brandlogo" src="data:image/jpeg;base64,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" alt="PRO-TECH بروتك"><span class="brandname">PRO-TECH <em>بروتك</em></span><span class="tagline">ثقة تدوم... أمان يدوم</span></div><button class="install" id="install" hidden>ثبّت التطبيق</button><a class="backlink" href="./index.html">الموقع الرئيسي</a></header>
 <h1>صمّم تغطية كاميراتك قبل ما تركّبها</h1>
 <p class="sub">حدد مقاس المكان، ضيف كاميرات، غيّر العدسة، وشوف النقط العمياء بنفسك. وبعدها ابعت الملخص لفريق بروتك على الواتساب.</p>
+<div class="appbar">
+  <div class="txt"><b>بقى فيه تطبيق بروتك بحساب</b><p>سجّل دخول مرة واحدة، وتصاميمك تتحفظ على حسابك وتلاقيها على أي جهاز، وتبعت لينك للعميل يشوف المسقط والتغطية. المصمّم اللي هنا بيفضل شغال زي ما هو من غير حساب.</p></div>
+  <a class="go" href="https://protech-planner-app.pages.dev/">افتح التطبيق الجديد</a>
+</div>
 <div class="grid">
 <section class="card plan">
 <canvas id="cv" aria-label="مسقط المكان وتغطية الكاميرات"></canvas>
@@ -137,13 +153,20 @@ footer{margin-top:22px;color:var(--muted);font-size:.85rem}
 </div>
 <section class="card plans-card" id="plansCard">
 <h2 class="plans-h">مشاريعي</h2>
-<p class="note" style="margin:0 0 8px">احفظ التصميم اللي عملته وارجع له في أي وقت. التصاميم بتتحفظ على الجهاز ده لوحده.</p>
+<p class="note" style="margin:0 0 8px">احفظ التصميم اللي عملته وارجع له في أي وقت. التصاميم بتتحفظ على الجهاز ده لوحده — صدّرها لملف لو عايز تنقلها للتطبيق الجديد.</p>
 <div class="plan-save">
 <div class="field"><label for="planName">اسم التصميم</label><input id="planName" type="text" maxlength="60" placeholder="مثال: محل العلم الروم" autocomplete="off"></div>
 <button id="savePlan">احفظ التصميم</button>
 </div>
 <div id="plansList"></div>
 <p class="note" id="plansEmpty" hidden>لسه ما حفظتش أي تصميم. ظبّط المسقط والكاميرات واضغط «احفظ التصميم» وهتلاقيه هنا.</p>
+<div class="plans-tools">
+<button type="button" id="exportPlans">صدّر التصاميم لملف</button>
+<button type="button" id="importPlans">استورد ملف تصاميم</button>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<p class="hintline">الملف بصيغة بروتك (protech-plans) وبيشتغل مع التطبيق الجديد كمان. التصدير بيعمل نسخة احتياطية من كل تصميم على الجهاز ده، والاستيراد بيضيف من غير ما يمسح اللي موجود.</p>
+</div>
+<p id="importStatus" hidden></p>
 </section>
 <footer>مطروح – علم الروم – برج بيومي – أمام صيدلية حكيم</footer>
 </div>
@@ -325,7 +348,7 @@ function saveCurrent(){
     cams:cams.map(c=>({x:+(+c.x).toFixed(2),y:+(+c.y).toFixed(2),lens:c.lens,dir:+(+c.dir).toFixed(4)})),
     pct:isNaN(pct)?null:pct};
   all.unshift(item);
-  const ok=storePlans(all.slice(0,50));
+  const ok=storePlans(all.slice(0,200));
   nameInput.value='';
   renderPlans();
   if(!ok)$('plansEmpty').hidden=false;
@@ -366,6 +389,64 @@ $('plansList').onclick=e=>{
   setTimeout(()=>{if(pendingDel===id){pendingDel=null;renderPlans();}},4000);
 };
 renderPlans();
+
+/* ---------- export / import designs (protech-plans v1) ---------- */
+const EXPORT_FORMAT='protech-plans',EXPORT_VERSION=1;
+function setStatus(msg,ok){const el=$('importStatus');if(!el)return;el.hidden=false;el.textContent=msg;el.style.color=ok?'var(--ok)':'var(--bad)';}
+function designsForExport(){
+  return loadPlans().map(p=>({id:p.id,name:p.name,date:p.date,
+    room:{w:+p.room.w,l:+p.room.l},shape:p.shape||'rect',preset:p.preset||'',
+    cams:(p.cams||[]).map(c=>({x:+c.x,y:+c.y,lens:+c.lens,dir:+c.dir})),
+    pct:(p.pct==null?null:+p.pct)}));
+}
+function exportPlans(){
+  const designs=designsForExport();
+  if(!designs.length){setStatus('مفيش تصاميم محفوظة تتصدّر.',false);return;}
+  const payload={format:EXPORT_FORMAT,version:EXPORT_VERSION,exportedAt:new Date().toISOString(),source:'protech-planner',count:designs.length,designs:designs};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='protech-designs-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  setStatus('اتصدّر '+designs.length+' تصميم في ملف.',true);
+}
+function normDesign(d){
+  if(!d||typeof d!=='object')return null;
+  const rw=+(d.room&&d.room.w),rl=+(d.room&&d.room.l);
+  if(!isFinite(rw)||!isFinite(rl)||rw<2||rl<2||rw>200||rl>200)return null;
+  const cams=(Array.isArray(d.cams)?d.cams:[]).filter(c=>c&&isFinite(+c.x)&&isFinite(+c.y))
+    .map(c=>({x:Math.min(rw,Math.max(0,+c.x)),y:Math.min(rl,Math.max(0,+c.y)),lens:LENS[+c.lens]?+c.lens:4,dir:isFinite(+c.dir)?+c.dir:0}));
+  const shape=SHAPES.some(x=>x.k===d.shape)?d.shape:'rect';
+  const pct=(d.pct==null||isNaN(+d.pct))?null:Math.max(0,Math.min(100,Math.round(+d.pct)));
+  const name=String(d.name||'').trim().slice(0,60)||'تصميم مستورد';
+  const date=isFinite(Date.parse(d.date))?new Date(d.date).toISOString():new Date().toISOString();
+  const id=(typeof d.id==='string'&&d.id)?d.id:'p'+Date.now()+Math.floor(Math.random()*1000);
+  return {id:id,name:name,date:date,room:{w:rw,l:rl},shape:shape,preset:String(d.preset||'').slice(0,60),cams:cams,pct:pct};
+}
+function importDesigns(text){
+  let data;try{data=JSON.parse(text);}catch(e){setStatus('الملف مش JSON صالح.',false);return;}
+  const list=Array.isArray(data)?data:(data&&Array.isArray(data.designs)?data.designs:null);
+  if(!list){setStatus('الملف مش ملف تصاميم بروتك.',false);return;}
+  const cur=loadPlans(),ids={};cur.forEach(p=>{ids[p.id]=1;});
+  let added=0,skipped=0;
+  list.forEach(d=>{
+    const p=normDesign(d);
+    if(!p){skipped++;return;}
+    if(ids[p.id])p.id='p'+Date.now()+Math.floor(Math.random()*100000);
+    if(ids[p.id]){skipped++;return;}
+    ids[p.id]=1;cur.unshift(p);added++;
+  });
+  if(added){storePlans(cur.slice(0,200));renderPlans();}
+  setStatus('اتضاف '+added+' تصميم'+(skipped?('، واتخطى '+skipped):'')+'.',added>0);
+}
+$('exportPlans').onclick=exportPlans;
+$('importPlans').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>importDesigns(String(rd.result||''));
+  rd.readAsText(f);e.target.value='';
+};
 
 /* ---------- installable app ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
